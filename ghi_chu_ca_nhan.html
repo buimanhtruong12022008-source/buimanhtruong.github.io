@@ -1,0 +1,394 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý ghi chú cá nhân - Bùi Mạnh Trường</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#f3f5fa;
+    color:#263247;
+}
+header{
+    background:linear-gradient(135deg,#173b70,#2878b9);
+    color:white;
+    padding:35px 7%;
+}
+header h1{margin:0 0 10px;font-size:30px}
+header p{margin:7px 0}
+.container{max-width:1150px;margin:25px auto;padding:0 18px}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:15px;
+    margin-bottom:22px;
+}
+.stat,.panel,.note{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 3px 12px #0000000c;
+}
+.stat strong{display:block;font-size:27px;color:#1762a5;margin-top:8px}
+.layout{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:20px;
+    align-items:start;
+}
+h2{color:#174b83;margin-top:0}
+input,textarea,select{
+    width:100%;
+    padding:12px;
+    border:1px solid #d5dce7;
+    border-radius:8px;
+    margin:7px 0 13px;
+    font:inherit;
+}
+textarea{resize:vertical}
+button{
+    border:0;
+    border-radius:7px;
+    padding:10px 14px;
+    background:#1762a5;
+    color:white;
+    cursor:pointer;
+    margin:3px;
+}
+button:hover{opacity:.85}
+.secondary{background:#64748b}
+.danger{background:#d94343}
+.favorite{background:#e49a19}
+.filters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:12px 0;
+}
+.filters button{background:#e6edf7;color:#174b83}
+.filters button.active{background:#1762a5;color:white}
+.note{
+    margin:13px 0;
+    border-left:5px solid #2878b9;
+}
+.note h3{margin:0 0 9px;color:#174b83}
+.note p{white-space:pre-wrap;overflow-wrap:anywhere}
+.note small{color:#64748b}
+.note-actions{margin-top:12px}
+.empty{text-align:center;color:#64748b;padding:30px}
+footer{
+    margin-top:35px;
+    padding:23px;
+    text-align:center;
+    background:#173b70;
+    color:white;
+}
+@media(max-width:760px){
+    .layout{grid-template-columns:1fr}
+    header h1{font-size:24px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>QUẢN LÝ GHI CHÚ CÁ NHÂN</h1>
+    <p>Không gian lưu trữ kiến thức và quản lý công việc học tập</p>
+    <p><b>Sinh viên:</b> Bùi Mạnh Trường</p>
+    <p><b>Mã sinh viên:</b> PK05092 | <b>Ngành:</b> Lập trình web</p>
+</header>
+
+<main class="container">
+
+    <section class="stats">
+        <div class="stat">
+            Tổng số ghi chú
+            <strong id="total">0</strong>
+        </div>
+        <div class="stat">
+            Ghi chú quan trọng
+            <strong id="important">0</strong>
+        </div>
+        <div class="stat">
+            Danh mục
+            <strong id="categories">0</strong>
+        </div>
+    </section>
+
+    <div class="layout">
+
+        <section class="panel">
+            <h2 id="formTitle">Thêm ghi chú mới</h2>
+
+            <label for="noteTitle">Tiêu đề ghi chú</label>
+            <input id="noteTitle" placeholder="Nhập tiêu đề...">
+
+            <label for="noteCategory">Danh mục</label>
+            <select id="noteCategory">
+                <option value="Học tập">Học tập</option>
+                <option value="Lập trình">Lập trình</option>
+                <option value="Công việc">Công việc</option>
+                <option value="Cá nhân">Cá nhân</option>
+                <option value="Mục tiêu">Mục tiêu</option>
+            </select>
+
+            <label for="noteContent">Nội dung</label>
+            <textarea id="noteContent" rows="7" placeholder="Nhập nội dung ghi chú..."></textarea>
+
+            <button id="saveButton" onclick="saveNote()">+ Lưu ghi chú</button>
+            <button class="secondary" onclick="resetForm()">Làm mới</button>
+        </section>
+
+        <section class="panel">
+            <h2>Danh sách ghi chú</h2>
+
+            <input id="search" placeholder="Tìm kiếm ghi chú..." oninput="renderNotes()">
+
+            <div class="filters">
+                <button class="active" onclick="setFilter('Tất cả',this)">Tất cả</button>
+                <button onclick="setFilter('Học tập',this)">Học tập</button>
+                <button onclick="setFilter('Lập trình',this)">Lập trình</button>
+                <button onclick="setFilter('Công việc',this)">Công việc</button>
+                <button onclick="setFilter('Cá nhân',this)">Cá nhân</button>
+                <button onclick="setFilter('Mục tiêu',this)">Mục tiêu</button>
+                <button onclick="setFilter('Quan trọng',this)">★ Quan trọng</button>
+            </div>
+
+            <div id="noteList"></div>
+        </section>
+
+    </div>
+</main>
+
+<footer>
+    <p>ỨNG DỤNG QUẢN LÝ GHI CHÚ CÁ NHÂN</p>
+    <p>Bùi Mạnh Trường - PK05092 - CNTT 4.0</p>
+</footer>
+
+<script>
+const STORAGE_KEY = "pk05092_personal_notes";
+
+const sampleNotes = [
+    {
+        title:"Kế hoạch học tập",
+        category:"Học tập",
+        content:"Lập thời gian biểu học tập mỗi ngày. Hoàn thành bài tập được giao và dành thời gian ôn lại kiến thức sau mỗi buổi học."
+    },
+    {
+        title:"Mục tiêu học HTML",
+        category:"Lập trình",
+        content:"Tìm hiểu cấu trúc HTML, các thẻ tiêu đề, đoạn văn, hình ảnh, liên kết, danh sách và biểu mẫu."
+    },
+    {
+        title:"Ghi chú về CSS",
+        category:"Lập trình",
+        content:"CSS dùng để định dạng giao diện website. Cần học selector, màu sắc, font chữ, margin, padding, flexbox và responsive."
+    },
+    {
+        title:"Học JavaScript cơ bản",
+        category:"Lập trình",
+        content:"Tìm hiểu biến, kiểu dữ liệu, toán tử, câu điều kiện, vòng lặp, hàm và cách xử lý sự kiện."
+    },
+    {
+        title:"Bài tập CNTT 4.0",
+        category:"Học tập",
+        content:"Hoàn thành các bài thực hành, lưu tài liệu học tập và ghi lại những kiến thức quan trọng của môn CNTT 4.0."
+    },
+    {
+        title:"Quản lý thời gian",
+        category:"Cá nhân",
+        content:"Sắp xếp thời gian hợp lý giữa học tập, nghỉ ngơi và các hoạt động cá nhân. Ưu tiên hoàn thành công việc quan trọng."
+    },
+    {
+        title:"Kế hoạch làm website",
+        category:"Công việc",
+        content:"Xác định nội dung website, xây dựng giao diện, viết mã HTML CSS JavaScript, kiểm tra và cập nhật sản phẩm."
+    },
+    {
+        title:"Mục tiêu trong tháng",
+        category:"Mục tiêu",
+        content:"Hoàn thành bài tập đúng hạn, cải thiện kỹ năng lập trình web và thực hành tạo một website cá nhân hoàn chỉnh."
+    },
+    {
+        title:"Tài liệu tham khảo",
+        category:"Học tập",
+        content:"Lưu lại các nguồn học tập hữu ích như MDN Web Docs, W3Schools và tài liệu do giảng viên cung cấp."
+    },
+    {
+        title:"Tự đánh giá cuối tuần",
+        category:"Cá nhân",
+        content:"Xem lại những việc đã hoàn thành, ghi nhận kiến thức còn chưa hiểu và lên kế hoạch cải thiện cho tuần tiếp theo."
+    }
+];
+
+function loadNotes(){
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved === null){
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(
+            sampleNotes.map((n,i)=>({
+                ...n,
+                id:Date.now()+i,
+                important:false,
+                created:new Date().toLocaleString("vi-VN")
+            }))
+        ));
+    }
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+}
+
+let notes = loadNotes();
+let currentFilter = "Tất cả";
+let editingId = null;
+
+function saveData(){
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(notes));
+}
+
+function updateStats(){
+    document.getElementById("total").textContent=notes.length;
+    document.getElementById("important").textContent=
+        notes.filter(n=>n.important).length;
+    document.getElementById("categories").textContent=
+        new Set(notes.map(n=>n.category)).size;
+}
+
+function escapeHTML(value){
+    return String(value).replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    })[char]);
+}
+
+function renderNotes(){
+    const keyword=document.getElementById("search").value.toLowerCase().trim();
+
+    const filtered=notes.filter(n=>{
+        const matchesKeyword=
+            n.title.toLowerCase().includes(keyword) ||
+            n.content.toLowerCase().includes(keyword);
+
+        const matchesCategory=
+            currentFilter==="Tất cả" ||
+            (currentFilter==="Quan trọng" && n.important) ||
+            n.category===currentFilter;
+
+        return matchesKeyword && matchesCategory;
+    });
+
+    const list=document.getElementById("noteList");
+
+    if(filtered.length===0){
+        list.innerHTML='<div class="empty">Chưa tìm thấy ghi chú phù hợp.</div>';
+    }else{
+        list.innerHTML=filtered.map(n=>`
+            <article class="note">
+                <h3>${n.important?"★ ":""}${escapeHTML(n.title)}</h3>
+                <small>Danh mục: ${escapeHTML(n.category)} | Ngày tạo: ${escapeHTML(n.created)}</small>
+                <p>${escapeHTML(n.content)}</p>
+                <div class="note-actions">
+                    <button class="favorite" onclick="toggleImportant(${n.id})">
+                        ${n.important?"Bỏ quan trọng":"Đánh dấu quan trọng"}
+                    </button>
+                    <button onclick="editNote(${n.id})">Sửa</button>
+                    <button class="danger" onclick="deleteNote(${n.id})">Xóa</button>
+                </div>
+            </article>
+        `).join("");
+    }
+
+    updateStats();
+}
+
+function setFilter(filter,button){
+    currentFilter=filter;
+    document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("active"));
+    button.classList.add("active");
+    renderNotes();
+}
+
+function saveNote(){
+    const title=document.getElementById("noteTitle").value.trim();
+    const category=document.getElementById("noteCategory").value;
+    const content=document.getElementById("noteContent").value.trim();
+
+    if(!title || !content){
+        alert("Vui lòng nhập đầy đủ tiêu đề và nội dung!");
+        return;
+    }
+
+    if(editingId!==null){
+        const note=notes.find(n=>n.id===editingId);
+        if(note){
+            note.title=title;
+            note.category=category;
+            note.content=content;
+        }
+        editingId=null;
+    }else{
+        notes.unshift({
+            id:Date.now(),
+            title,
+            category,
+            content,
+            important:false,
+            created:new Date().toLocaleString("vi-VN")
+        });
+    }
+
+    saveData();
+    resetForm();
+    renderNotes();
+    alert("Đã lưu ghi chú thành công!");
+}
+
+function editNote(id){
+    const note=notes.find(n=>n.id===id);
+    if(!note)return;
+
+    editingId=id;
+    document.getElementById("noteTitle").value=note.title;
+    document.getElementById("noteCategory").value=note.category;
+    document.getElementById("noteContent").value=note.content;
+    document.getElementById("formTitle").textContent="Chỉnh sửa ghi chú";
+    document.getElementById("saveButton").textContent="Cập nhật ghi chú";
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function deleteNote(id){
+    if(!confirm("Bạn có chắc muốn xóa ghi chú này không?"))return;
+    notes=notes.filter(n=>n.id!==id);
+    saveData();
+    renderNotes();
+}
+
+function toggleImportant(id){
+    const note=notes.find(n=>n.id===id);
+    if(!note)return;
+    note.important=!note.important;
+    saveData();
+    renderNotes();
+}
+
+function resetForm(){
+    editingId=null;
+    document.getElementById("noteTitle").value="";
+    document.getElementById("noteContent").value="";
+    document.getElementById("noteCategory").value="Học tập";
+    document.getElementById("formTitle").textContent="Thêm ghi chú mới";
+    document.getElementById("saveButton").textContent="+ Lưu ghi chú";
+}
+
+renderNotes();
+</script>
+
+</body>
+</html>
